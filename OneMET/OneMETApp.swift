@@ -157,6 +157,8 @@ struct RootView: View {
             // Nothing to refresh into while setup is still on screen.
             guard phase == .active, loc.hasOnboarded else { return }
             Task { await store.refresh() }
+            // The free week may have run out while the app was in the background.
+            Task { await subs.refreshFreeAccess() }
         }
     }
 

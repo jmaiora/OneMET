@@ -715,6 +715,10 @@ enum Strings {
         // ── OneMET Pro (paywall, locked insights, Settings) ──
         "pro.title":          L("OneMET Pro", "OneMET Pro"),
         "pro.subtitle":       L("Plan the carbs for every session.", "Planifica los carbohidratos de cada sesión."),
+        "pro.trialOver":      L("Your free week is over. Subscribe to keep planning the carbs for every session.",
+                                "Tu semana gratuita ha terminado. Suscríbete para seguir planificando los carbohidratos de cada sesión."),
+        "pro.freeWeekLeft":   L("You have {0} days left of full access.",
+                                "Te quedan {0} días de acceso completo."),
         "pro.benefit.plan":   L("Your fuel plan: whether to start now, a timeline of carb intakes and what to carry.",
                                 "Tu plan de carbohidratos: si empezar ya, una línea temporal de tomas y qué llevar."),
         "pro.benefit.insight": L("Your workouts: each session's glucose before, during and after, with carb advice for similar sessions.",
@@ -763,6 +767,8 @@ enum Strings {
         "settings.subscription": L("Subscription", "Suscripción"),
         "settings.proInactive":  L("Not subscribed", "Sin suscripción"),
         "settings.proActive":    L("Active", "Activa"),
+        "settings.freeWeekLeft": L("Free week · {0} days left", "Semana gratuita · quedan {0} días"),
+        "settings.freeWeekToday": L("Free week · ends today", "Semana gratuita · termina hoy"),
         "settings.proRenews":    L("{0} · renews {1}", "{0} · se renueva el {1}"),
         "settings.proEnds":      L("{0} · ends {1}", "{0} · termina el {1}"),
 

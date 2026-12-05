@@ -106,7 +106,11 @@ struct SettingsView: View {
                 IOSList(header: lang.t("pro.title")) {
                     IOSListRow(title: lang.t("settings.subscription"), detail: proDetail,
                                dot: subs.isPro ? Theme.green : Theme.ink3) {
-                        if subs.isPro { showManageSubs = true } else { subs.requirePro {} }
+                        // During the free week isPro is true with nothing bought, and
+                        // Apple's manage-subscriptions sheet would open on an empty list.
+                        if subs.activeProductId != nil { showManageSubs = true }
+                        else if subs.isPro { subs.paywallShown = true }
+                        else { subs.requirePro {} }
                     }
                     IOSListRow(title: lang.t("pro.restore"), dot: accent, isLast: true) {
                         Task { await subs.restore() }
@@ -195,6 +199,13 @@ struct SettingsView: View {
 
     /// "Yearly · renews 12 Oct 2027", "Monthly · ends …", or "Not subscribed".
     private var proDetail: String {
+        // The free week is "unlocked" but not "subscribed", and saying "Active" there would
+        // read as a subscription nobody bought.
+        if subs.inFreeAccess, subs.activeProductId == nil {
+            let left = subs.freeAccessDaysLeft
+            return left <= 1 ? lang.t("settings.freeWeekToday")
+                             : lang.t("settings.freeWeekLeft", String(left))
+        }
         guard subs.isPro else { return lang.t("settings.proInactive") }
         let plan: String
         switch subs.activeProductId {

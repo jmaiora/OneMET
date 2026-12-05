@@ -8,14 +8,23 @@ import StoreKit
 // StoreKit 2 only: Apple signs every transaction and StoreKit checks the signature on the
 // device, so there is no OneMET server to ask whether someone is subscribed. The product
 // ids below must match the subscriptions created in App Store Connect (Monetization ▸
-// Subscriptions, one group holding both). The 7-day free trial is an introductory offer
-// configured there, not here — the paywall only reads it back.
+// Subscriptions, one group holding both).
+//
+// Two things can unlock Pro, and they are not the same thing:
+//
+//  * an active subscription, which Apple tells us about through currentEntitlements;
+//  * the free week counted from the day the person downloaded the app, which OneMET grants
+//    itself and which involves no purchase at all (see FreeAccessPeriod).
+//
+// If an introductory offer is ever configured in App Store Connect as well, the paywall
+// reads it back on its own — nothing here needs to change for that.
 
 enum ProProduct {
     static let yearly  = "com.jmaiora.onemet.pro.yearly"
     static let monthly = "com.jmaiora.onemet.pro.monthly"
-    /// Display order on the paywall: yearly first, as the default choice.
-    static let all = [yearly, monthly]
+    /// Display order on the paywall, and the order products come back in: monthly first,
+    /// so the smaller commitment is the one read first.
+    static let all = [monthly, yearly]
 }
 
 @MainActor
@@ -33,6 +42,8 @@ final class SubscriptionStore: ObservableObject {
     /// Whether this Apple Account can still take the free trial — once per subscription
     /// group, so someone who already had it sees the plain price instead.
     @Published private(set) var trialEligible = false
+    /// When the free week ends, once it has been worked out. Nil until then.
+    @Published private(set) var freeAccessEnds: Date?
     @Published private(set) var loading = false
     @Published private(set) var purchasing = false
     @Published var paywallShown = false
@@ -43,6 +54,21 @@ final class SubscriptionStore: ObservableObject {
     /// say. Runs once they're subscribed, so buying lands them where they meant to go.
     private var onUnlock: (() -> Void)?
     private var updates: Task<Void, Never>?
+    /// Wakes up the moment the free week runs out, so the gate closes mid-session instead
+    /// of waiting for the next launch.
+    private var freeAccessExpiry: Task<Void, Never>?
+
+    /// Inside the free week: everything unlocked, nothing bought.
+    var inFreeAccess: Bool { (freeAccessEnds ?? .distantPast) > Date() }
+
+    /// The week has been worked out, has run out, and nothing was bought — the state the
+    /// paywall should explain rather than just assert.
+    var freeAccessOver: Bool { freeAccessEnds != nil && !inFreeAccess && activeProductId == nil }
+
+    var freeAccessDaysLeft: Int {
+        guard let ends = freeAccessEnds else { return 0 }
+        return FreeAccessPeriod.daysLeft(end: ends)
+    }
 
     init() {
         guard Self.paywallEnabled else { return }
@@ -55,8 +81,33 @@ final class SubscriptionStore: ObservableObject {
             }
         }
         Task {
+            await refreshFreeAccess()
             await loadProducts()
             await refreshEntitlements()
+        }
+    }
+
+    // MARK: Free week
+
+    /// Settles the free week and opens or closes the gate accordingly. Safe to call on
+    /// every foreground: after the first launch it is a keychain read.
+    func refreshFreeAccess() async {
+        guard Self.paywallEnabled else { return }
+        let ends = FreeAccessPeriod.end(from: await FreeAccessPeriod.start())
+        freeAccessEnds = ends
+        if inFreeAccess { isPro = true }
+        else if activeProductId == nil { isPro = false }
+        scheduleFreeAccessExpiry()
+    }
+
+    private func scheduleFreeAccessExpiry() {
+        freeAccessExpiry?.cancel()
+        guard let ends = freeAccessEnds, ends > Date() else { return }
+        let seconds = ends.timeIntervalSinceNow
+        freeAccessExpiry = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            await self?.refreshFreeAccess()
         }
     }
 
@@ -115,7 +166,7 @@ final class SubscriptionStore: ObservableObject {
                 active = t
             }
         }
-        isPro = active != nil
+        isPro = active != nil || inFreeAccess
         activeProductId = active?.productID
         expirationDate = active?.expirationDate
         willRenew = true

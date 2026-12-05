@@ -16,6 +16,8 @@ struct PaywallView: View {
     var accent: Color
     var lang: AppLanguage
 
+    /// Monthly is listed first, but yearly starts selected: the cheaper commitment is the
+    /// one people want to read first, and the better deal is the one worth defaulting to.
     @State private var selectedId = ProProduct.yearly
 
     /// Apple's standard licence agreement — what applies when no custom EULA is set.
@@ -78,7 +80,7 @@ struct PaywallView: View {
             Text(lang.t("pro.title"))
                 .font(.app(size: 30, weight: .bold))
                 .foregroundStyle(Theme.ink)
-            Text(lang.t("pro.subtitle"))
+            Text(lang.t(subs.freeAccessOver ? "pro.trialOver" : "pro.subtitle"))
                 .font(Theme.noteFont)
                 .foregroundStyle(Theme.ink2)
                 .multilineTextAlignment(.center)
