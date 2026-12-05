@@ -27,7 +27,12 @@ targets:
         CFBundleName: OneMET
         CFBundleDisplayName: OneMET
         CFBundleIconName: AppIcon              # required by App Store Connect (error 90713)
-        CFBundleShortVersionString: "1.0"
+        # The version people see, and the "train" App Store Connect files builds under. It
+        # has to go up for every release: once 1.0 is approved, that train is closed and an
+        # upload reusing it is rejected before it ever reaches review. The build number
+        # below is overwritten by Codemagic on every run (agvtool new-version), so this is
+        # the only one to bump by hand.
+        CFBundleShortVersionString: "1.1"
         CFBundleVersion: "1"
         ITSAppUsesNonExemptEncryption: false   # only standard HTTPS -> exempt; skips the TestFlight "Missing Compliance" prompt
         UILaunchScreen: {}             # storyboard-free launch screen (replaces missing LaunchScreen storyboard)
