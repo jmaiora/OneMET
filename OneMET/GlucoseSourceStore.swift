@@ -35,19 +35,21 @@ final class GlucoseSourceStore: ObservableObject {
     @Published var dexcom: DexcomConfig { didSet { persistDexcom() } }
     @Published var libre: LibreLinkUpConfig { didSet { persistLibre() } }
 
-    private let urlKey = "onemet.ns.url"
-    private let enabledKey = "onemet.ns.enabled"
-    private let tokenKey = "onemet.ns.token"
+    // Demo mode reads and writes a separate, empty set: no real account, password or
+    // token is loaded, shown in an editor or polled.
+    private let urlKey = DemoMode.key("onemet.ns.url")
+    private let enabledKey = DemoMode.key("onemet.ns.enabled")
+    private let tokenKey = DemoMode.key("onemet.ns.token")
 
-    private let dexUserKey = "onemet.dex.user"
-    private let dexEnabledKey = "onemet.dex.enabled"
-    private let dexOusKey = "onemet.dex.ous"
-    private let dexPassKey = "onemet.dex.pass"
+    private let dexUserKey = DemoMode.key("onemet.dex.user")
+    private let dexEnabledKey = DemoMode.key("onemet.dex.enabled")
+    private let dexOusKey = DemoMode.key("onemet.dex.ous")
+    private let dexPassKey = DemoMode.key("onemet.dex.pass")
 
-    private let libreEmailKey = "onemet.libre.email"
-    private let libreRegionKey = "onemet.libre.region"
-    private let libreEnabledKey = "onemet.libre.enabled"
-    private let librePassKey = "onemet.libre.pass"
+    private let libreEmailKey = DemoMode.key("onemet.libre.email")
+    private let libreRegionKey = DemoMode.key("onemet.libre.region")
+    private let libreEnabledKey = DemoMode.key("onemet.libre.enabled")
+    private let librePassKey = DemoMode.key("onemet.libre.pass")
 
     init() {
         let url = UserDefaults.standard.string(forKey: urlKey) ?? ""

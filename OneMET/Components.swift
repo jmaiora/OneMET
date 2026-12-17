@@ -124,10 +124,22 @@ struct AppHeader: View {
     var body: some View {
         HStack(alignment: .bottom) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(date.uppercased())
-                    .font(.app(size: 14.5, weight: .semibold))
-                    .foregroundStyle(Theme.ink2)
-                    .tracking(0.2)
+                HStack(spacing: 8) {
+                    Text(date.uppercased())
+                        .font(.app(size: 14.5, weight: .semibold))
+                        .foregroundStyle(Theme.ink2)
+                        .tracking(0.2)
+                    // So whoever is presenting can tell at a glance they're on sample data.
+                    if DemoMode.isOn {
+                        Text("DEMO")
+                            .font(.app(size: 11.5, weight: .heavy))
+                            .tracking(0.6)
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2)
+                            .background(Theme.amber, in: Capsule())
+                    }
+                }
                 Text(title)
                     .font(.app(size: 32, weight: .bold))
                     .foregroundStyle(Theme.ink)

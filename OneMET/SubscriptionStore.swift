@@ -71,6 +71,8 @@ final class SubscriptionStore: ObservableObject {
     }
 
     init() {
+        // Demo mode shows every screen: Pro is on and StoreKit is never consulted.
+        if DemoMode.isOn { isPro = true; return }
         guard Self.paywallEnabled else { return }
         // Renewals, refunds, Ask to Buy approvals and purchases made on another device all
         // arrive here, not as the result of a purchase() call.
@@ -92,7 +94,7 @@ final class SubscriptionStore: ObservableObject {
     /// Settles the free week and opens or closes the gate accordingly. Safe to call on
     /// every foreground: after the first launch it is a keychain read.
     func refreshFreeAccess() async {
-        guard Self.paywallEnabled else { return }
+        guard Self.paywallEnabled, !DemoMode.isOn else { return }
         let ends = FreeAccessPeriod.end(from: await FreeAccessPeriod.start())
         freeAccessEnds = ends
         if inFreeAccess { isPro = true }
@@ -156,6 +158,7 @@ final class SubscriptionStore: ObservableObject {
     }
 
     func refreshEntitlements() async {
+        guard !DemoMode.isOn else { return }
         // currentEntitlements already leaves out expired and refunded subscriptions, and
         // keeps one that's in a billing grace period.
         var active: Transaction?

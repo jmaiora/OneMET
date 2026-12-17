@@ -31,6 +31,8 @@ struct SettingsView: View {
     @State private var showProfile = false
     @State private var showHelp = false
     @State private var showManageSubs = false
+    /// TestFlight-only switch; flipping it rebuilds the app (see DemoAwareRoot).
+    @AppStorage(DemoMode.storageKey) private var demoMode = false
 
     private let anim = Animation.easeInOut(duration: 0.25)
 
@@ -114,6 +116,26 @@ struct SettingsView: View {
                     }
                     IOSListRow(title: lang.t("pro.restore"), dot: accent, isLast: true) {
                         Task { await subs.restore() }
+                    }
+                }
+
+                if DemoMode.isAvailable {
+                    IOSList(header: lang.t("demo.title")) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Toggle(isOn: $demoMode) {
+                                Text(lang.t("demo.toggle"))
+                                    .font(.app(size: 15))
+                                    .foregroundStyle(Theme.ink)
+                            }
+                            .tint(accent)
+                            Text(lang.t("demo.body"))
+                                .font(Theme.fineFont)
+                                .foregroundStyle(Theme.ink2)
+                                .lineSpacing(2)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 12)
                     }
                 }
 
