@@ -32,7 +32,7 @@ targets:
         # upload reusing it is rejected before it ever reaches review. The build number
         # below is overwritten by Codemagic on every run (agvtool new-version), so this is
         # the only one to bump by hand.
-        CFBundleShortVersionString: "1.1"
+        CFBundleShortVersionString: "1.2"
         CFBundleVersion: "1"
         ITSAppUsesNonExemptEncryption: false   # only standard HTTPS -> exempt; skips the TestFlight "Missing Compliance" prompt
         UILaunchScreen: {}             # storyboard-free launch screen (replaces missing LaunchScreen storyboard)

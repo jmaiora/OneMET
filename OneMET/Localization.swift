@@ -278,6 +278,11 @@ enum Strings {
         "workouts.glucoseDelta": L("Glucose Δ", "Δ glucosa"),
         "workouts.noCgm":        L("No CGM data around this session.", "Sin datos de MCG en torno a esta sesión."),
         "workouts.min":          L("min", "min"),
+        // ── Demo mode (TestFlight only) ──
+        "demo.title":   L("Demo mode", "Modo demo"),
+        "demo.toggle":  L("Show sample data", "Mostrar datos de ejemplo"),
+        "demo.body":    L("For showing OneMET in public: the app uses sample glucose and workouts and a fictional profile, and doesn't read Apple Health or your glucose account. Your own data and settings are untouched and come back when you switch it off. Only in TestFlight builds.",
+                          "Para enseñar OneMET en público: la app usa glucosa y entrenamientos de ejemplo y un perfil ficticio, y no lee Salud ni tu cuenta de glucosa. Tus datos y ajustes no se tocan y vuelven al desactivarlo. Solo en las versiones de TestFlight."),
         "workouts.delete":       L("Delete", "Eliminar"),
         "workouts.deleteTitle":  L("Delete this workout from OneMET?", "¿Eliminar este entrenamiento de OneMET?"),
         // OneMET reads Health but never writes to it, so it cannot delete the session there.

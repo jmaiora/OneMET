@@ -234,8 +234,9 @@ final class HealthDataStore: ObservableObject {
     /// app delete samples it wrote itself, and OneMET writes none, so the session stays in
     /// Apple Health; OneMET leaves it out of everything it derives from workouts instead —
     /// history, today's insight and curve, MET·minutes, the risk group's session count.
-    private static let hiddenWorkoutsKey = "hiddenWorkoutIDs"
-    private var hiddenWorkoutIDs = Set(UserDefaults.standard.stringArray(forKey: hiddenWorkoutsKey) ?? [])
+    /// Not static: the demo switch rebuilds the store, and the key has to follow it.
+    private var hiddenWorkoutsKey: String { DemoMode.key("hiddenWorkoutIDs") }
+    private var hiddenWorkoutIDs = Set(UserDefaults.standard.stringArray(forKey: DemoMode.key("hiddenWorkoutIDs")) ?? [])
 
     /// Health's workouts in the window, minus the ones removed from OneMET.
     private func workouts(from: Date, to: Date) async throws -> [HKWorkout] {
@@ -246,7 +247,7 @@ final class HealthDataStore: ObservableObject {
     /// once; the refresh then recomputes the rings, today's insight and the risk group.
     func deleteWorkout(_ session: WorkoutSession) {
         hiddenWorkoutIDs.insert(session.id)
-        UserDefaults.standard.set(Array(hiddenWorkoutIDs), forKey: Self.hiddenWorkoutsKey)
+        UserDefaults.standard.set(Array(hiddenWorkoutIDs), forKey: hiddenWorkoutsKey)
         data.workoutHistory = data.workoutHistory.compactMap { week in
             let kept = week.sessions.filter { $0.id != session.id }
             return kept.isEmpty ? nil : WorkoutWeek(label: week.label, sessions: kept)
@@ -326,7 +327,23 @@ final class HealthDataStore: ObservableObject {
         dayFmt.setLocalizedDateFormatFromTemplate("EEE d MMM")
     }
 
+    /// Demo mode's data: the sample snapshot, minus any sample workout deleted in the demo.
+    private func demoSnapshot() -> HealthSnapshot {
+        var s = HealthSnapshot.mock
+        s.workoutHistory = s.workoutHistory.compactMap { week in
+            let kept = week.sessions.filter { !hiddenWorkoutIDs.contains($0.id) }
+            return kept.isEmpty ? nil : WorkoutWeek(label: week.label, sessions: kept)
+        }
+        if let tw = s.todayWorkout, hiddenWorkoutIDs.contains(tw.id) {
+            s.todayWorkout = nil
+            s.insight = ""
+        }
+        return s
+    }
+
     func load() async {
+        // Demo mode never asks for or reads Apple Health, and starts no glucose polling.
+        if DemoMode.isOn { data = demoSnapshot(); return }
         guard HealthKitService.isAvailable else {
             statusMessage = language.t("diag.unavailable")
             return
@@ -382,6 +399,7 @@ final class HealthDataStore: ObservableObject {
     }
 
     func refresh() async {
+        if DemoMode.isOn { data = demoSnapshot(); return }
         isLoading = true
         defer { isLoading = false }
         glucoseCache = nil          // always re-read the source on an explicit refresh
@@ -422,6 +440,7 @@ final class HealthDataStore: ObservableObject {
     /// during-workout stretch stayed frozen at the last full refresh while the rest of the
     /// day kept updating every minute.
     func refreshGlucose() async {
+        guard !DemoMode.isOn else { return }
         let now = Date()
         let startOfDay = cal.startOfDay(for: now)
         var snap = data
@@ -463,6 +482,7 @@ final class HealthDataStore: ObservableObject {
     /// Poll the glucose source about once a minute (only meaningful when Nightscout is active).
     func startPolling() {
         pollTask?.cancel()
+        guard !DemoMode.isOn else { return }
         pollTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 60_000_000_000)

@@ -4,7 +4,7 @@ import SwiftUI
 struct OneMETApp: App {
     var body: some Scene {
         WindowGroup {
-            RootView()
+            DemoAwareRoot()
                 // Theme is a fixed light palette — white cards, dark ink — with no dark
                 // counterpart. Under iOS dark mode the system's own text and placeholder
                 // colours flip to white and disappear on those cards, which is what made
@@ -12,6 +12,17 @@ struct OneMETApp: App {
                 // appearance until there is a real dark palette to switch to.
                 .preferredColorScheme(.light)
         }
+    }
+}
+
+/// Rebuilds the whole app when demo mode is switched (Settings ▸ Demo mode, TestFlight
+/// only): a new RootView means new stores, and each store picks its data and keys for the
+/// new mode as it starts.
+struct DemoAwareRoot: View {
+    @AppStorage(DemoMode.storageKey) private var demo = false
+
+    var body: some View {
+        RootView().id(demo && DemoMode.isAvailable)
     }
 }
 

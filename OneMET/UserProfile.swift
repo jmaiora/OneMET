@@ -148,14 +148,14 @@ extension UserProfile: Decodable {
 final class ProfileStore: ObservableObject {
     @Published var profile: UserProfile { didSet { save() } }
 
-    private let key = "onemet.userProfile.v1"
+    private let key = DemoMode.key("onemet.userProfile.v1")
 
     init() {
         if let data = UserDefaults.standard.data(forKey: key),
            let p = try? JSONDecoder().decode(UserProfile.self, from: data) {
             profile = p
         } else {
-            profile = UserProfile()
+            profile = DemoMode.isOn ? DemoMode.profile : UserProfile()
         }
     }
 
