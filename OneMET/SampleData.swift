@@ -179,30 +179,53 @@ enum SampleData {
         (6.7, 83), (7.5, 86), (8.4, 88), (3.0, 68), (5.3, 76)
     ].map { CorrPoint(met: $0.0, tirPct: $0.1) }
 
-    // Mock workout history for previews / first paint.
-    static let workoutHistory: [WorkoutWeek] = {
-        func session(_ id: String, _ name: String, _ sport: String, _ icon: String,
-                     _ day: String, _ time: String, _ durMin: Int, _ dist: String,
+    // Mock workout history for previews, first paint and demo mode.
+    static var workoutHistory: [WorkoutWeek] { sampleWorkouts() }
+
+    /// The sample sessions dated around `now`: two today, two in the previous week. Demo
+    /// mode builds them at refresh time in the app's language, so a demo given on any day
+    /// shows "This Week" sessions from today instead of a fixed date long past.
+    static func sampleWorkouts(now: Date = Date(), lang: AppLanguage = .en) -> [WorkoutWeek] {
+        let cal = Calendar.current
+        let dayFmt = DateFormatter()
+        dayFmt.locale = lang.locale
+        dayFmt.setLocalizedDateFormatFromTemplate("EEE d MMM")
+        let timeFmt = DateFormatter()
+        timeFmt.locale = lang.locale
+        timeFmt.setLocalizedDateFormatFromTemplate("j:mm")
+
+        let today = cal.startOfDay(for: now)
+        let weekStart = cal.dateInterval(of: .weekOfYear, for: now)?.start ?? today
+        // Two and zero days into the previous week, so both land under "Last Week".
+        let lastWeekA = cal.date(byAdding: .day, value: -5, to: weekStart) ?? today
+        let lastWeekB = cal.date(byAdding: .day, value: -7, to: weekStart) ?? today
+
+        func session(_ id: String, _ sport: String, _ icon: String, _ day: Date,
+                     _ hour: Int, _ minute: Int, _ durMin: Int, _ dist: String,
                      _ kcal: Int, _ met: Double, _ hr: Int, _ delta: Int, _ baseline: Double) -> WorkoutSession {
+            let start = cal.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
+            let name = lang.t("sport.\(sport)")
             let c = buildWorkoutCurve(baseline: baseline, durMin: durMin, delta: delta)
-            return WorkoutSession(id: id, name: name, sportId: sport, icon: icon, day: day, time: time,
-                                  dur: "\(durMin) min", durMin: durMin, dist: dist, kcal: kcal, avgMet: met,
+            return WorkoutSession(id: id, name: name, sportId: sport, icon: icon,
+                                  day: dayFmt.string(from: start), time: timeFmt.string(from: start),
+                                  dur: "\(durMin) \(lang.t("workouts.min"))", durMin: durMin, dist: dist,
+                                  kcal: kcal, avgMet: met,
                                   hr: hr, glucoseDelta: delta, curve: c.curve,
                                   activityStart: c.activityStart, activityEnd: c.activityEnd,
                                   insight: workoutInsight(name: name, durMin: durMin, delta: delta,
                                                           startMgdl: c.curve[c.activityStart],
                                                           nadirMgdl: c.curve[c.activityStart...].min(),
-                                                          unit: .mgdl, lang: .en))
+                                                          unit: .mgdl, lang: lang))
         }
         return [
-            WorkoutWeek(label: "This Week", sessions: [
-                session("w0", "Outdoor Run", "run", "run", "Fri, Jun 19", "4:08 PM", 32, "5.2 km", 348, 9.1, 152, -38, 138),
-                session("w1", "Walk", "walk", "shoe", "Fri, Jun 19", "8:12 AM", 18, "1.4 km", 72, 3.2, 104, -9, 105)
+            WorkoutWeek(label: weekLabel(0, lang: lang), sessions: [
+                session("w0", "run", "run", today, 16, 8, 32, "5.2 km", 348, 9.1, 152, -38, 138),
+                session("w1", "walk", "shoe", today, 8, 12, 18, "1.4 km", 72, 3.2, 104, -9, 105)
             ]),
-            WorkoutWeek(label: "Last Week", sessions: [
-                session("w2", "Cycling", "cycling", "bolt", "Wed, Jun 11", "6:30 PM", 45, "14.2 km", 520, 7.0, 138, -24, 150),
-                session("w3", "Strength", "strength", "flame", "Mon, Jun 9", "7:15 AM", 40, "—", 260, 5.0, 118, -12, 128)
+            WorkoutWeek(label: weekLabel(1, lang: lang), sessions: [
+                session("w2", "cycling", "bolt", lastWeekA, 18, 30, 45, "14.2 km", 520, 7.0, 138, -24, 150),
+                session("w3", "strength", "flame", lastWeekB, 7, 15, 40, "—", 260, 5.0, 118, -12, 128)
             ])
         ]
-    }()
+    }
 }
