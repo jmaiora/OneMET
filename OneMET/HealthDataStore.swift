@@ -330,6 +330,10 @@ final class HealthDataStore: ObservableObject {
     /// Demo mode's data: the sample snapshot, minus any sample workout deleted in the demo.
     private func demoSnapshot() -> HealthSnapshot {
         var s = HealthSnapshot.mock
+        // Dated around today and written in the app's language, like real sessions.
+        s.workoutHistory = SampleData.sampleWorkouts(now: Date(), lang: language)
+        s.todayWorkout = s.workoutHistory.first?.sessions.first
+        s.insight = s.todayWorkout?.insight ?? ""
         s.workoutHistory = s.workoutHistory.compactMap { week in
             let kept = week.sessions.filter { !hiddenWorkoutIDs.contains($0.id) }
             return kept.isEmpty ? nil : WorkoutWeek(label: week.label, sessions: kept)
